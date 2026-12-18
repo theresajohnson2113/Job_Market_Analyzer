@@ -1,0 +1,264 @@
+===========================================================================
+         AI-POWERED JOB MARKET AND SKILL GAP ANALYZER
+              MCA Mini Project Presentation
+===========================================================================
+
+TEAM MEMBERS  : 4
+TOOLS USED    : Python, Streamlit, Pandas, NumPy, Plotly, Scikit-learn
+PLATFORM      : IBM Bob + Local Development Environment
+DEADLINE      : 2 Days
+
+===========================================================================
+SLIDE 1 — PROJECT INTRODUCTION
+===========================================================================
+
+Title   : AI-Powered Job Market and Skill Gap Analyzer
+
+Tagline : "Bridging the gap between what employers demand and
+           what candidates possess — powered by real job market data."
+
+Overview:
+  This project is an interactive data analytics application that
+  analyzes the global data-science job market using three real Kaggle
+  datasets covering salary records, categorized job data, and live
+  LinkedIn job postings (with per-posting skills and summaries).
+
+  The core feature is a Skill Gap Analyzer that accepts a user's
+  existing skills as input and compares them — using TF-IDF and
+  cosine similarity — against skills demanded in actual job postings,
+  then surfaces the missing skills and recommends matching jobs.
+
+===========================================================================
+SLIDE 2 — PROBLEM STATEMENT
+===========================================================================
+
+Problem:
+  The technology job market evolves rapidly. Candidates often apply
+  for roles without knowing:
+    - Which skills are most in demand for their target role.
+    - What salary range is realistic for their experience level.
+    - How large the gap is between their current skills and actual
+      employer requirements listed in real job postings.
+    - Which roles and categories are growing year over year.
+
+  Existing resources are fragmented — salary surveys, job boards, and
+  skill-learning platforms are rarely integrated into a single tool.
+
+Impact:
+  - Candidates under-negotiate salaries or apply for mismatched roles.
+  - Educators design curricula without real market feedback.
+  - Hiring managers lack benchmark data for fair compensation.
+
+Important Clarification:
+  This project does NOT have a dataset of candidates' existing skills.
+  The skill gap is computed by comparing a user's self-reported skills
+  (entered at runtime) against skills extracted from real job postings.
+
+===========================================================================
+SLIDE 3 — OBJECTIVES
+===========================================================================
+
+1. Analyze job market trends across Data Science, ML, Engineering roles.
+2. Identify the most in-demand skills from real job postings.
+3. Visualize salary trends across experience levels and geographies.
+4. Detect skill gaps between skills demanded in job postings and a
+   user-entered candidate skill list (TF-IDF + cosine similarity).
+5. Recommend top skills to acquire and matching jobs to apply for.
+6. Build an interactive Streamlit dashboard for all insights.
+7. Optionally: predict salary ranges with a Random Forest model
+   (Day 2 stretch goal — actual performance reported after testing).
+
+===========================================================================
+SLIDE 4 — DATASETS
+===========================================================================
+
+Dataset 1 : ds_salaries.csv
+  Source    : Kaggle — AI/ML Salaries
+  Records   : 3,755 rows | 11 columns
+  Key Info  : work_year (2020–2023), experience_level (EN/MI/SE/EX),
+              employment_type (FT/CT/FL/PT), job_title, salary_in_usd,
+              company_location, company_size (S/M/L), remote_ratio
+  Duplicates: 1,171 exact rows — removed in cleaning
+
+Dataset 2 : jobs_in_data.csv
+  Source    : Kaggle — Jobs in Data
+  Records   : 9,355 rows | 12 columns
+  Key Info  : work_year, job_title, job_category, salary_in_usd,
+              experience_level (verbose), work_setting, company_location
+  Duplicates: 4,014 exact rows — removed in cleaning
+  Note      : Before combining with ds_salaries, overlap is checked on
+              (work_year, job_title, salary_in_usd, experience_level,
+              company_location). Both datasets are kept SEPARATE for
+              salary analysis to avoid double-counting.
+
+Dataset 3 : job_postings.csv + job_skills.csv + job_summary.csv
+  Source    : Kaggle — LinkedIn Job Postings (2024)
+  Records   : 12,217 rows each | Linked by job_link (100% match)
+  Key Info  : job_title, company, job_location, job_level, job_type,
+              job_skills (comma-separated list), job_summary (full text)
+  Missing   : 1 job_location row, 5 job_skills rows — handled in cleaning
+
+===========================================================================
+SLIDE 5 — METHODOLOGY
+===========================================================================
+
+Phase 1 : Data Collection and Inspection  [COMPLETE]
+  - Identified and profiled all five CSV files.
+  - Mapped columns, dtypes, missing values, duplicates.
+  - Confirmed 100% job_link overlap across posting/skills/summary.
+  - Noted overlap risk between two salary datasets.
+
+Phase 2 : Data Cleaning  (modules/data_cleaning.py)
+  - Normalize column names and text (lowercase, strip whitespace).
+  - Decode abbreviations: EN→Entry-level, MI→Mid-level, SE→Senior,
+    EX→Executive, FT→Full-time, CT→Contract, FL→Freelance, PT→Part-time.
+  - Remove duplicates within each file independently.
+  - Check and document overlap between ds_salaries and jobs_in_data.
+  - Fill 5 missing job_skills with empty string; fill 1 job_location.
+  - Parse job_location into city/state/country components.
+  - Save cleaned files to data/cleaned/ — originals untouched.
+
+Phase 3 : Exploratory Data Analysis  (modules/eda.py)
+  - Job title / category / level distributions.
+  - Salary growth per role (2020–2023), per salary source separately.
+  - Remote vs. hybrid vs. in-person trend over time.
+  - Top hiring countries and cities.
+
+Phase 4 : Skill Analysis  (modules/skill_analysis.py)  ← CORE
+  - Explode comma-separated job_skills into individual rows.
+  - Rank skills by frequency across job categories and experience levels.
+  - Skill Gap Analyzer:
+      * User inputs their skills as comma-separated text at runtime.
+      * TF-IDF is applied to the job_skills corpus from postings.
+      * Cosine similarity measures how closely the user's skills match
+        each job posting's required skills.
+      * Skills demanded by top-matching jobs but absent from user input
+        are surfaced as the skill gap.
+      * Top-N matching job postings are returned as recommendations.
+
+Phase 5 : Salary Analysis  (modules/salary_analysis.py)
+  - Median / mean salary by role, level, company size, work setting,
+    country, and year — computed separately for each salary dataset.
+  - Bar charts, box plots per dimension using Plotly.
+
+Phase 6 : ML Model  (modules/ml_model.py)  ← OPTIONAL / Day 2
+  - Encode categorical features; train Random Forest Regressor.
+  - Actual RMSE and R² reported after cross-validation testing.
+  - No performance guarantee is made prior to running the model.
+  - If not completed: TF-IDF recommender from Phase 4 covers the tab.
+
+Phase 7 : Dashboard  (app.py)
+  - Multi-tab Streamlit app with all Plotly visualizations.
+  - Tabs (priority order): Overview, Skill Gap Analyzer, Skill Analysis,
+    Salary Explorer, Job Postings, Predictions (optional).
+
+===========================================================================
+SLIDE 6 — TECHNOLOGIES USED
+===========================================================================
+
+Language       : Python 3.x
+UI Framework   : Streamlit
+Data Processing: Pandas, NumPy
+Visualization  : Plotly Express, Plotly Graph Objects
+ML / NLP       : Scikit-learn (TF-IDF, Cosine Similarity,
+                 Random Forest — optional)
+Data Storage   : CSV files (Kaggle — read-only)
+AI Assist      : IBM Bob (code generation and planning)
+
+Key Libraries and Their Roles:
+  pandas     → load, clean, transform, merge datasets
+  numpy      → numerical operations
+  streamlit  → interactive dashboard without HTML/CSS
+  plotly     → interactive charts (bar, line, scatter, box)
+  scikit     → TfidfVectorizer, cosine_similarity, RandomForest
+
+===========================================================================
+SLIDE 7 — SYSTEM ARCHITECTURE
+===========================================================================
+
+  [data/ — raw CSVs, read-only]
+        |
+        v
+  [modules/data_cleaning.py]     ← ETL, deduplication, normalization
+        |
+        v
+  [data/cleaned/ — normalized CSVs]
+        |
+        +---> [modules/eda.py]            → distributions & trends
+        +---> [modules/skill_analysis.py] → TF-IDF gap & recommender
+        +---> [modules/salary_analysis.py]→ salary benchmarks
+        +---> [modules/ml_model.py]       → Random Forest (optional)
+        |
+        v
+  [app.py — Streamlit Multi-Tab Dashboard]
+        |
+        v
+  [User: Job Seeker / Recruiter / Educator]
+
+===========================================================================
+SLIDE 8 — FOUR-MEMBER TASK ALLOCATION
+===========================================================================
+
+Member 1 — Project Lead & Integration
+  - Dataset inspection, documentation (plan.md, README.md,
+    presentation.txt), app.py scaffolding, Overview tab,
+    final integration, demo preparation.
+
+Member 2 — Data Engineering
+  - Project folder structure, requirements.txt, environment check.
+  - modules/data_cleaning.py (full ETL pipeline).
+  - Salary Explorer tab in app.py.
+
+Member 3 — Skill & EDA Analysis
+  - modules/eda.py (distributions, work-setting trends).
+  - modules/skill_analysis.py (TF-IDF, cosine similarity, gap, recommender).
+  - Skill Analysis tab and Skill Gap Analyzer tab in app.py.
+  - All Plotly visualizations for skill-related views.
+
+Member 4 — Salary Analysis & ML
+  - modules/salary_analysis.py (salary statistics per dimension).
+  - modules/ml_model.py (Random Forest — Day 2 stretch goal).
+  - Predictions tab in app.py (shows model results or fallback message).
+  - Model evaluation report (actual metrics only, post-testing).
+
+===========================================================================
+SLIDE 9 — EXPECTED OUTCOMES
+===========================================================================
+
+1. Cleaned Datasets:
+   Five CSVs cleaned and merged into 3 analysis-ready files in
+   data/cleaned/ — all original files remain untouched.
+
+2. Skill Gap Analyzer:
+   Compares user-entered skills against skills demanded in real job
+   postings using TF-IDF + cosine similarity; returns missing skills
+   and top-N matching job recommendations.
+
+3. Salary Benchmarks:
+   Median salary by role, experience, company size, and country,
+   computed separately from each salary dataset to avoid double-counting.
+
+4. Interactive Dashboard:
+   A multi-tab Streamlit app covering all analysis areas, deployable
+   locally and demo-ready within 2 days.
+
+5. Salary Predictor (optional):
+   If completed on Day 2, a Random Forest model with actual RMSE/R²
+   values reported — no upfront performance guarantee is made.
+
+===========================================================================
+SLIDE 10 — CONCLUSION
+===========================================================================
+
+This project delivers an end-to-end data analytics pipeline:
+  - From raw Kaggle CSVs to actionable market intelligence.
+  - Core feature: skill gap analysis via TF-IDF + cosine similarity,
+    comparing user-entered skills to real employer requirements.
+  - Honest scope: salary predictor is a stretch goal; actual model
+    metrics are reported only after testing.
+  - Completed within a 2-day deadline by a 4-member team using
+    Python, Streamlit, Plotly, Pandas, Scikit-learn, and IBM Bob.
+
+===========================================================================
+END OF PRESENTATION
+===========================================================================
